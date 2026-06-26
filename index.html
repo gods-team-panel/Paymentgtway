@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UPI Payment Gateway</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0f172a;
+            padding: 20px;
+        }
+        .card {
+            background: #fff;
+            max-width: 440px;
+            width: 100%;
+            padding: 32px 24px 36px;
+            border-radius: 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        .logo {
+            text-align: center;
+            font-size: 26px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .logo span { color: #3b82f6; }
+        .sub {
+            text-align: center;
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        label {
+            font-weight: 600;
+            font-size: 15px;
+            color: #1e293b;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .input-wrap {
+            display: flex;
+            align-items: center;
+            background: #f1f5f9;
+            border-radius: 14px;
+            padding: 0 16px;
+            border: 2px solid transparent;
+            transition: 0.2s;
+            margin-bottom: 16px;
+        }
+        .input-wrap:focus-within {
+            border-color: #3b82f6;
+            background: #fff;
+        }
+        .input-wrap .cur {
+            font-weight: 700;
+            font-size: 20px;
+            color: #1e293b;
+            margin-right: 10px;
+        }
+        .input-wrap input {
+            width: 100%;
+            padding: 14px 0;
+            font-size: 20px;
+            font-weight: 600;
+            border: none;
+            background: transparent;
+            outline: none;
+            color: #0f172a;
+        }
+        .upi-box {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+        .upi-box .label { font-size: 13px; color: #64748b; }
+        .upi-box .vpa {
+            font-weight: 700;
+            font-size: 16px;
+            background: #e2e8f0;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-family: monospace;
+        }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(59,130,246,0.4);
+            transition: 0.2s;
+        }
+        .btn:hover { transform: scale(1.02); }
+        .btn:active { transform: scale(0.97); }
+        .status {
+            margin-top: 18px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            display: none;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .status.show { display: block; }
+        .status.success { background: #ecfdf5; color: #065f46; border-left: 4px solid #10b981; }
+        .status.error { background: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444; }
+        .status.info { background: #eff6ff; color: #1e40af; border-left: 4px solid #3b82f6; }
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="logo">💳 <span>Pay</span>Fast</div>
+    <div class="sub">Secure UPI Redirect Payment</div>
+
+    <label>🔢 Amount (₹)</label>
+    <div class="input-wrap">
+        <span class="cur">₹</span>
+        <input type="number" id="amountInput" placeholder="0.00" min="1" value="100" />
+    </div>
+
+    <div class="upi-box">
+        <span class="label">📱 Pay to</span>
+        <span class="vpa" id="upiDisplay">payal3739@fam</span>
+    </div>
+
+    <button class="btn" id="payBtn">🚀 Pay with UPI</button>
+
+    <div class="status" id="statusBox">
+        <span id="statusText"></span>
+    </div>
+
+    <div class="footer">🔒 Redirects to your UPI app for secure payment</div>
+</div>
+
+<script>
+    (function() {
+        const UPI_ID = 'payal3739@fam';
+        const PAYEE_NAME = 'PayFast Merchant';
+        const TXN_NOTE = 'Payment for order';
+
+        const amountInput = document.getElementById('amountInput');
+        const payBtn = document.getElementById('payBtn');
+        const statusBox = document.getElementById('statusBox');
+        const statusText = document.getElementById('statusText');
+
+        function showStatus(type, msg) {
+            statusBox.className = 'status show ' + type;
+            statusText.textContent = msg;
+        }
+
+        function hideStatus() {
+            statusBox.className = 'status';
+        }
+
+        function getAmount() {
+            const val = parseFloat(amountInput.value);
+            if (isNaN(val) || val <= 0) {
+                showStatus('error', '❌ Please enter a valid amount (₹1 or more)');
+                return null;
+            }
+            if (val > 100000) {
+                showStatus('error', '⚠️ Amount exceeds ₹1,00,000 limit');
+                return null;
+            }
+            return val;
+        }
+
+        function generateTxnId() {
+            return 'TXN' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
+        }
+
+        payBtn.addEventListener('click', function() {
+            hideStatus();
+
+            const amount = getAmount();
+            if (amount === null) return;
+
+            const txnId = generateTxnId();
+
+            // 🔥 UPI DEEP LINK - Ye user ko UPI app mein bhej dega
+            // Format: upi://pay?pa=UPI_ID&pn=NAME&am=AMOUNT&tn=NOTE&tr=TXN_ID
+            const upiLink = 'upi://pay' +
+                '?pa=' + encodeURIComponent(UPI_ID) +
+                '&pn=' + encodeURIComponent(PAYEE_NAME) +
+                '&am=' + encodeURIComponent(amount.toFixed(2)) +
+                '&tn=' + encodeURIComponent(TXN_NOTE) +
+                '&tr=' + encodeURIComponent(txnId) +
+                '&cu=INR';
+
+            console.log('🔗 UPI Link:', upiLink);
+
+            showStatus('info', '⏳ Redirecting to UPI app...');
+
+            // ✅ Yahan se actual redirect hoga UPI app mein
+            // Agar mobile pe UPI app installed hai toh ye kaam karega
+            setTimeout(() => {
+                try {
+                    // Option 1: Direct location redirect (works on mobile)
+                    window.location.href = upiLink;
+
+                    // Option 2: Fallback - agar UPI app nahi hai toh ye chalega
+                    setTimeout(() => {
+                        showStatus('error', '⚠️ No UPI app found. Please install Google Pay, PhonePe, or any UPI app.');
+                    }, 3000);
+
+                } catch (e) {
+                    showStatus('error', '❌ Failed to open UPI app. Error: ' + e.message);
+                }
+            }, 500);
+        });
+
+        // Enter key support
+        amountInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') payBtn.click();
+        });
+
+        amountInput.focus();
+        amountInput.select();
+
+        console.log('🟢 UPI Payment Gateway Ready');
+        console.log('📱 UPI ID:', UPI_ID);
+        console.log('ℹ️ Click Pay to redirect to UPI app');
+    })();
+</script>
+
+</body>
+</html>
